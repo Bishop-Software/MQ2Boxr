@@ -384,7 +384,7 @@ bool DefinedBoxControl::IsRunning() {
 	case BoxDetection::Kind::MacroPrefix:
 		return ci_starts_with(gszMacroName, value);
 	case BoxDetection::Kind::MacroContains:
-		return strstr(gszMacroName, value.c_str()) != nullptr;
+		return ci_find_substr(gszMacroName, value) != -1;
 	case BoxDetection::Kind::LuaScript:
 		return EvaluateBooleanMacroExpression(fmt::format("${{Lua.Script[{}].Status.Equal[RUNNING]}}", value));
 	case BoxDetection::Kind::CwtnPlugin: {
