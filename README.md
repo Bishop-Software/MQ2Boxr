@@ -18,7 +18,7 @@ running.
 | `/boxr BurnNow`                 | Burn current target
 | `/boxr RaidAssistNum <1\|2\|3>` | Toggles which Raid MA the character will assist. This command is not supported on the Emulator build
 | `/boxr Debug <on\|off>`         | Turn on/off MQ2Boxr debug logging
-| `/boxr DryRun <key> <command>`  | Print what a command would send for the automation with that [key](#specifics), without sending it. Works on any character, e.g. `/boxr dryrun kissassist camp`
+| `/boxr DryRun <key> <command>`  | Print what a command would send for the automation with that [key](#specifics), without sending it. Works on any character, e.g. `/boxr dryrun kissassist camp`. `RaidAssistNum` also needs the number, e.g. `/boxr dryrun kissassist raidassistnum 1`
 | `/boxr Help`                    | Print help text
 
 ### Specifics
