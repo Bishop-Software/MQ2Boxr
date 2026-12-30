@@ -114,40 +114,6 @@ public:
 	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
 };
 
-// Only the base class of MuleAssist and AlsoKissAssist now; KissAssist itself is a
-// BoxDefinition. Goes away when those two are converted.
-class KissAssistControl : public BoxControl {
-public:
-	const char* GetKey() override { return "kissassist"; }
-	const char* GetName() override { return "KissAssist"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
-};
-
-class MuleAssistControl : public KissAssistControl {
-public:
-	const char* GetKey() override { return "muleassist"; }
-	const char* GetName() override { return "MuleAssist"; }
-	bool IsRunning() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-};
-
-class AlsoKissAssistControl : public KissAssistControl {
-public:
-	const char* GetKey() override { return "alsokissassist"; }
-	const char* GetName() override { return "AlsoKissAssist"; }
-	bool IsRunning() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-};
-
 class CwtnControl : public BoxControl {
 public:
 	const char* GetKey() override { return "cwtn"; }

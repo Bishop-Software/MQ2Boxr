@@ -128,6 +128,37 @@ static BoxDefinition KissAssistDefinition() {
 	return kissassist;
 }
 
+static BoxDefinition MuleAssistDefinition() {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition muleassist = MacroBoxDefinition("muleassist", "MuleAssist", "muleassist", true);
+	muleassist.actions[BoxAction::Chase] = { { Kind::Command, "/chaseon" } };
+	muleassist.actions[BoxAction::Camp] = { { Kind::Command, "/camphere on" } };
+	muleassist.actions[BoxAction::Manual] = {
+		{ Kind::Command, "/chaseoff" },
+		{ Kind::Command, "/camphere off ", true },
+	};
+	muleassist.actions[BoxAction::BurnNow] = { { Kind::Command, "/burn" } };
+	muleassist.actions[BoxAction::RaidAssistNum] = { { Kind::Command, "/changema {name}" } };
+	return muleassist;
+}
+
+static BoxDefinition AlsoKissAssistDefinition() {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition alsokissassist = MacroBoxDefinition("alsokissassist", "AlsoKissAssist", "alsokissassist", true);
+	alsokissassist.detection.kind = BoxDetection::Kind::MacroContains;
+	alsokissassist.actions[BoxAction::Chase] = { { Kind::Command, "/chaseon" } };
+	alsokissassist.actions[BoxAction::Camp] = { { Kind::Command, "/camphere on" } };
+	alsokissassist.actions[BoxAction::Manual] = {
+		{ Kind::Command, "/chaseoff" },
+		{ Kind::Command, "/camphere off ", true },
+	};
+	alsokissassist.actions[BoxAction::BurnNow] = { { Kind::Command, "/burn on doburn" } };
+	alsokissassist.actions[BoxAction::RaidAssistNum] = { { Kind::Command, "/switchma {name}" } };
+	return alsokissassist;
+}
+
 static BoxDefinition EntropyDefinition() {
 	using Kind = BoxStep::Kind;
 
@@ -172,9 +203,9 @@ MasterBoxControl::MasterBoxControl() {
 	// a the class's CWTN plugin is loaded (since otherwise, why start the macro?)
 	boxes.push_back(std::make_shared<DefinedBoxControl>(RGMercsDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(KissAssistDefinition()));
-	boxes.push_back(std::make_shared<MuleAssistControl>());
+	boxes.push_back(std::make_shared<DefinedBoxControl>(MuleAssistDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(EntropyDefinition()));
-	boxes.push_back(std::make_shared<AlsoKissAssistControl>());
+	boxes.push_back(std::make_shared<DefinedBoxControl>(AlsoKissAssistDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(XGenDefinition()));
 	boxes.push_back(std::make_shared<RGMercsLuaControl>());
 	boxes.push_back(std::make_shared<CwtnControl>());
@@ -289,60 +320,6 @@ void RGMercsLuaControl::BurnNow() {
 
 void RGMercsLuaControl::SetRaidAssistNum(int raidAssistNum) {
 	LOGGER.info("RaidAssistNum is not supported for RGMercs - Lua edition");
-}
-
-bool KissAssistControl::IsRunning() {
-	return ci_starts_with(gszMacroName, "kiss");
-}
-
-void KissAssistControl::Pause() {
-	boxrRunCommandf("/mqp on");
-	PauseTwist();
-}
-
-void KissAssistControl::Unpause() {
-	boxrRunCommandf("/mqp off");
-}
-
-void KissAssistControl::Chase() {
-	boxrRunCommandf("/chaseon");
-}
-
-void KissAssistControl::Camp() {
-	boxrRunCommandf("/camphere on");
-}
-
-void KissAssistControl::Manual() {
-	boxrRunCommandf("/chaseoff");
-	boxrRunCommandf(MACRO_COMMAND_DELAY "/camphere off ");
-}
-
-void KissAssistControl::BurnNow() {
-	boxrRunCommandf("/burn on doburn");
-}
-
-void KissAssistControl::SetRaidAssistNum(int raidAssistNum) {
-	boxrRunCommandf("/switchma {} tank 1", GetRaidMainAssistName(raidAssistNum));
-}
-
-bool MuleAssistControl::IsRunning() {
-	return ci_starts_with(gszMacroName, "muleassist");
-}
-
-void MuleAssistControl::BurnNow() {
-	boxrRunCommandf("/burn");
-}
-
-void MuleAssistControl::SetRaidAssistNum(int raidAssistNum) {
-	boxrRunCommandf("/changema {}", GetRaidMainAssistName(raidAssistNum));
-}
-
-bool AlsoKissAssistControl::IsRunning() {
-	return strstr(gszMacroName, "alsokissassist") != nullptr;
-}
-
-void AlsoKissAssistControl::SetRaidAssistNum(int raidAssistNum) {
-	boxrRunCommandf("/switchma {}", GetRaidMainAssistName(raidAssistNum));
 }
 
 bool CwtnControl::IsRunning() {
