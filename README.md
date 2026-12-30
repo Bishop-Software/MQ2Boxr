@@ -1,7 +1,8 @@
 ## MQ2Boxr
 
 This plugin provides a command to control boxes running CWTN plugins,
-KissAssist, MuleAssist, rgmercs, Entropy, and XGen. The idea is to have one common command,
+KissAssist, KissAssist Lua, MuleAssist, AlsoKissAssist, rgmercs, rgmercs lua, Entropy,
+and XGen. The idea is to have one common command,
 which can be broadcast to all boxed characters, regardless of what they are 
 running.
 
@@ -35,16 +36,18 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
-| `Camp`               | `/war mode assist`
+| `Pause` / `Unpause`  | `/war pause on` / `/war pause off`
+| `Camp`               | `/war mode assist`<br/>`/war resetcamp`
 | `Chase`              | `/war mode chase`
 | `Manual`             | `/war mode manual`
 | `BurnNow`            | `/war BurnNow`
-| `RaidAssistNum <N>`  | `/war RaidAssistNum <N>`
+| `RaidAssistNum <N>`  | `/war raidassistnum <N>`
 
 #### KissAssist (`kissassist`)
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/camphere on`
 | `Chase`              | `/chaseon`
 | `Manual`             | `/chaseoff` <br/> `/camphere off`
@@ -55,6 +58,7 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/camphere on`
 | `Chase`              | `/chaseon`
 | `Manual`             | `/chaseoff` <br/> `/camphere off`
@@ -65,6 +69,7 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/camphere on`
 | `Chase`              | `/chaseon`
 | `Manual`             | `/chaseoff` <br/> `/camphere off`
@@ -75,6 +80,7 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/rg camphard`
 | `Chase`              | `/rg chaseon`
 | `Manual`             | `/rg chaseoff`<br/>`/rg campoff`
@@ -85,10 +91,11 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/rgl pause` / `/rgl unpause`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/rgl campon`
 | `Chase`              | `/rgl chaseon`
 | `Manual`             | `/rgl chaseoff`<br/>`/rgl campoff`
-| `BurnNow`            | `/rgl set BurnAlways 1`
+| `BurnNow`            | `/rgl set BurnAlways 1`<br/>Burns every target until turned off with `/rgl set BurnAlways 0`.
 | `RaidAssistNum <N>`  | *Not supported*
 
 #### KissAssist Lua (`kissassist-lua`)
@@ -106,6 +113,7 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/tie off` <br/>`/home set on`
 | `Chase`              | `/tie on`
 | `Manual`             | `/env auto off`
@@ -116,6 +124,7 @@ The mapping to CWTN commands is very straight-forward
 
 | Boxr command         | Action
 |----------------------|-------------
+| `Pause` / `Unpause`  | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard
 | `Camp`               | `/cc camp on` <br/>`/cc follow off`
 | `Chase`              | `/cc follow` <br/>`/cc camp off`
 | `Manual`             | `/cc manual`
@@ -128,5 +137,5 @@ MQ2Boxr provides a TLO, `Boxr`, which exposes the following data:
 
 | Member               | Type    |Data                                                 | Values
 |----------------------|---------|-----------------------------------------------------|--------------
-| `${Boxr.Current}`    | String  | Key of the automation that is controlling the toon  | `cwtn`, `enthropy`, `kissassist`, etc
-| `${Boxr.Paused}`     | Boolean | Indicates whether the automation is currenly paused | `TRUE`, `FALSE`
+| `${Boxr.Current}`    | String  | Key of the automation that is controlling the toon  | `cwtn`, `entropy`, `kissassist`, etc, or `noop` if none is running
+| `${Boxr.Paused}`     | Boolean | Indicates whether the automation is currently paused | `TRUE`, `FALSE`, or `NULL` if none is running

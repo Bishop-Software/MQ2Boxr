@@ -11,7 +11,7 @@ tagline: "A unified way to control boxes running a variety of software including
 # MQ2Boxr
 
 <!--desc-start-->
-This plugin provides a command to control boxes running CWTN plugins, KissAssist, MuleAssist, RGMercs, RGMercs Lua, Entropy, XGen, and AlsoKissAssist. The idea is to have one common command, which can be broadcast to all boxed characters, regardless of what they are
+This plugin provides a command to control boxes running CWTN plugins, KissAssist, KissAssist Lua, MuleAssist, RGMercs, RGMercs Lua, Entropy, XGen, and AlsoKissAssist. The idea is to have one common command, which can be broadcast to all boxed characters, regardless of what they are
 running.
 <!--desc-end-->
 
@@ -42,26 +42,29 @@ automation for `/boxr DryRun`.
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/camphere on` |
 | Chase | `/chaseon` |
 | Manual | `/chaseoff`<br/>`/camphere off` |
-| BurnNow | `/burn` |
-| RaidAssistNum `<N>` | `/switchma <Name of Raid MA #N>` |
+| BurnNow | `/burn on doburn` |
+| RaidAssistNum `<N>` | `/switchma <Name of Raid MA #N> tank 1` |
 
 ### CWTN Plugins (`cwtn`)
 
 | Boxr command | Action |
 |--------------|--------|
-| Camp | `/war mode assist` |
+| Pause / Unpause | `/war pause on` / `/war pause off` |
+| Camp | `/war mode assist`<br/>`/war resetcamp` |
 | Chase | `/war mode chase` |
 | Manual | `/war mode manual` |
 | BurnNow | `/war BurnNow` |
-| RaidAssistNum `<N>` | `/war RaidAssistNum` |
+| RaidAssistNum `<N>` | `/war raidassistnum <N>` |
 
 ### RGMercs (`rgmercs`)
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/rg camphard` |
 | Chase | `/rg chaseon` |
 | Manual | `/rg chaseoff` <br/> `/rg campoff` |
@@ -72,10 +75,11 @@ automation for `/boxr DryRun`.
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/rgl pause` / `/rgl unpause`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/rgl campon` |
 | Chase | `/rgl chaseon` |
 | Manual | `/rgl chaseoff` <br/> `/rgl campoff` |
-| BurnNow | `/rgl set BurnAlways 1` |
+| BurnNow | `/rgl set BurnAlways 1`<br/>Burns every target until turned off with `/rgl set BurnAlways 0`. |
 | RaidAssistNum `<N>` | *not supported* |
 
 ### KissAssist Lua (`kissassist-lua`)
@@ -93,6 +97,7 @@ automation for `/boxr DryRun`.
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/camphere on` |
 | Chase | `/chaseon` |
 | Manual | `/chaseoff`<br/>`/camphere off` |
@@ -103,8 +108,9 @@ automation for `/boxr DryRun`.
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/tie off`<br/>`/home set on` |
-| Chase | `/tie off` |
+| Chase | `/tie on` |
 | Manual | `/env auto off` |
 | BurnNow | `/burn force on`<br/>[Will burn until force burn is toggled off again.](https://entropy.exspes.com/wiki/index.php/Burn#force) |
 | RaidAssistNum `<N>` | `/cc ass smart <N>` |
@@ -113,6 +119,7 @@ automation for `/boxr DryRun`.
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/cc camp on`<br/>`/cc follow off` |
 | Chase | `/cc follow`<br/>`/cc camp off` |
 | Manual | `/cc manual` |
@@ -123,6 +130,7 @@ automation for `/boxr DryRun`.
 
 | Boxr command | Action |
 |--------------|--------|
+| Pause / Unpause | `/mqp on` / `/mqp off`<br/>Pause also sends `/twist off` on a bard |
 | Camp | `/camphere on` |
 | Chase | `/chaseon` |
 | Manual | `/chaseoff`<br/>`/camphere off` |
