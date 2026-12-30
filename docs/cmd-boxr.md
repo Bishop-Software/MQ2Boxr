@@ -31,7 +31,7 @@ Sends commands that control a variety of different software.
 | `BurnNow` | Burn current target |
 | `RaidAssistNum <1|2|3>` | Toggles which Raid MA the character will assist. Currently not available in emulator clients |
 | `Debug <on|off>` | Turn on/off debug logging for MQ2Boxr. This command is not relayed to CWTN/Kiss/rgmercs |
-| `DryRun <key> <option>` | Print what an option would send for the automation with that key, without sending it. Works on any character, e.g. `/boxr dryrun kissassist camp`. Keys: `rgmercs`, `kissassist`, `muleassist`, `entropy`, `alsokissassist`, `xgen`, `rgmercs.lua`, `cwtn` |
+| `DryRun <key> <option>` | Print what an option would send for the automation with that key, without sending it. Works on any character, e.g. `/boxr dryrun kissassist camp`. Keys: `rgmercs`, `kissassist`, `muleassist`, `entropy`, `alsokissassist`, `xgen`, `rgmercs.lua`, `kissassist-lua`, `cwtn` |
 | `Help` | Print help text |
 
 ## Examples

@@ -222,6 +222,28 @@ static BoxDefinition RGMercsLuaDefinition() {
 	return rgmercsLua;
 }
 
+static BoxDefinition KissAssistLuaDefinition() {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition kissassistLua;
+	kissassistLua.key = "kissassist-lua";
+	kissassistLua.name = "KissAssist - Lua edition";
+	// /kactl pause is a soft pause: the script stays RUNNING while paused, and
+	// reports the pause through its own TLO.
+	kissassistLua.detection = { BoxDetection::Kind::LuaScript, "kissassist-lua" };
+	kissassistLua.pauseQuery = "${KissAssist.Paused}";
+	// No StopBardTwist: the script does its own cleanup on pause.
+	kissassistLua.actions[BoxAction::Pause] = { { Kind::Command, "/kactl pause on" } };
+	kissassistLua.actions[BoxAction::Unpause] = { { Kind::Command, "/kactl pause off" } };
+	kissassistLua.actions[BoxAction::Chase] = { { Kind::Command, "/kactl mode chase" } };
+	kissassistLua.actions[BoxAction::Camp] = { { Kind::Command, "/kactl mode camp here" } };
+	// Sets camp and chase together, so it needs no second command.
+	kissassistLua.actions[BoxAction::Manual] = { { Kind::Command, "/kactl mode manual" } };
+	kissassistLua.actions[BoxAction::BurnNow] = { { Kind::Command, "/kactl burn" } };
+	kissassistLua.actions[BoxAction::RaidAssistNum] = { { Kind::Command, "/kactl ma {name} tank" } };
+	return kissassistLua;
+}
+
 static BoxDefinition CwtnDefinition() {
 	using Kind = BoxStep::Kind;
 
@@ -253,6 +275,7 @@ MasterBoxControl::MasterBoxControl() {
 	boxes.push_back(std::make_shared<DefinedBoxControl>(AlsoKissAssistDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(XGenDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(RGMercsLuaDefinition()));
+	boxes.push_back(std::make_shared<DefinedBoxControl>(KissAssistLuaDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(CwtnDefinition()));
 }
 
