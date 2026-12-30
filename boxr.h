@@ -50,7 +50,8 @@ public:
 enum class BoxAction { Pause, Unpause, Chase, Camp, Manual, BurnNow, RaidAssistNum };
 
 // One thing to do as part of an action: send a command, or print a message.
-// Command text may contain {num} (raid assist number) and {name} (raid assist name).
+// Text may contain {class} (class short name, e.g. war) and, for RaidAssistNum, {num}
+// (raid assist number) and {name} (raid assist name).
 struct BoxStep {
 	enum class Kind { Command, Log };
 
@@ -62,10 +63,10 @@ struct BoxStep {
 
 // How to tell that a box is the one controlling this character.
 struct BoxDetection {
-	enum class Kind { MacroPrefix, MacroContains, LuaScript };
+	enum class Kind { MacroPrefix, MacroContains, LuaScript, CwtnPlugin };
 
 	Kind kind;
-	std::string value;
+	std::string value;  // macro or script name; unused for CwtnPlugin, which goes by the character's class
 };
 
 // Everything that makes one box different from another, as data.
@@ -83,7 +84,7 @@ public:
 	explicit DefinedBoxControl(BoxDefinition definition) : definition(std::move(definition)) {}
 
 	const char* GetKey() override { return definition.key.c_str(); }
-	const char* GetName() override { return definition.name.c_str(); }
+	const char* GetName() override;  // for CWTN, the class's plugin (e.g. MQ2War)
 	bool IsRunning() override;
 	void Pause() override { Run(BoxAction::Pause); }
 	void Unpause() override { Run(BoxAction::Unpause); }
@@ -97,26 +98,6 @@ public:
 private:
 	void Run(BoxAction action, int raidAssistNum = 0);
 	BoxDefinition definition;
-};
-
-class CwtnControl : public BoxControl {
-public:
-	const char* GetKey() override { return "cwtn"; }
-	const char* GetName() override { return GetClassPlugin(); }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return "${CWTN.Paused}"; }
-
-private:
-	bool IsClassPluginLoaded();
-	const char* GetClassPlugin();
-	const char* GetClassCommand();
 };
 
 #define NOOP_MESSAGE "MQ2Boxr does not have support for whatever is running this toon, sorry."

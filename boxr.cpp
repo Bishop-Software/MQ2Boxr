@@ -224,6 +224,27 @@ static BoxDefinition RGMercsLuaDefinition() {
 	return rgmercsLua;
 }
 
+static BoxDefinition CwtnDefinition() {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition cwtn;
+	cwtn.key = "cwtn";
+	cwtn.name = "CWTN";
+	cwtn.detection = { BoxDetection::Kind::CwtnPlugin, "" };
+	cwtn.pauseQuery = "${CWTN.Paused}";
+	cwtn.actions[BoxAction::Pause] = { { Kind::Command, "/{class} pause on" } };
+	cwtn.actions[BoxAction::Unpause] = { { Kind::Command, "/{class} pause off" } };
+	cwtn.actions[BoxAction::Chase] = { { Kind::Command, "/{class} mode chase" } };
+	cwtn.actions[BoxAction::Camp] = {
+		{ Kind::Command, "/{class} mode assist" },
+		{ Kind::Command, "/{class} resetcamp" },
+	};
+	cwtn.actions[BoxAction::Manual] = { { Kind::Command, "/{class} mode manual" } };
+	cwtn.actions[BoxAction::BurnNow] = { { Kind::Command, "/{class} BurnNow" } };
+	cwtn.actions[BoxAction::RaidAssistNum] = { { Kind::Command, "/{class} raidassistnum {num}" } };
+	return cwtn;
+}
+
 MasterBoxControl::MasterBoxControl() {
 	// Assume that if a macro is running, it is controlling the character, even if
 	// a the class's CWTN plugin is loaded (since otherwise, why start the macro?)
@@ -234,7 +255,7 @@ MasterBoxControl::MasterBoxControl() {
 	boxes.push_back(std::make_shared<DefinedBoxControl>(AlsoKissAssistDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(XGenDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(RGMercsLuaDefinition()));
-	boxes.push_back(std::make_shared<CwtnControl>());
+	boxes.push_back(std::make_shared<DefinedBoxControl>(CwtnDefinition()));
 }
 
 std::shared_ptr<BoxControl> MasterBoxControl::GetBox() {
@@ -266,94 +287,8 @@ static void ReplaceAll(std::string& text, std::string_view from, std::string_vie
 	}
 }
 
-bool DefinedBoxControl::IsRunning() {
-	const std::string& value = definition.detection.value;
-	switch (definition.detection.kind) {
-	case BoxDetection::Kind::MacroPrefix:
-		return ci_starts_with(gszMacroName, value);
-	case BoxDetection::Kind::MacroContains:
-		return strstr(gszMacroName, value.c_str()) != nullptr;
-	case BoxDetection::Kind::LuaScript:
-		return EvaluateBooleanMacroExpression(fmt::format("${{Lua.Script[{}].Status.Equal[RUNNING]}}", value));
-	}
-	return false;
-}
-
-void DefinedBoxControl::Run(BoxAction action, int raidAssistNum) {
-	auto found = definition.actions.find(action);
-	if (found == definition.actions.end()) {
-		LOGGER.info("{} is not supported for {}", ActionName(action), definition.name);
-		return;
-	}
-
-	for (const BoxStep& step : found->second) {
-		if (!step.condition.empty() && !EvaluateBooleanMacroExpression(step.condition)) {
-			continue;
-		}
-
-		std::string text = step.text;
-		if (action == BoxAction::RaidAssistNum) {
-			ReplaceAll(text, "{num}", std::to_string(raidAssistNum));
-			const char* raidAssistName = GetRaidMainAssistName(raidAssistNum);
-			ReplaceAll(text, "{name}", raidAssistName ? raidAssistName : "");
-		}
-
-		if (step.kind == BoxStep::Kind::Log) {
-			LOGGER.info("{}", text);
-		} else if (step.delayed) {
-			boxrRunCommandf(MACRO_COMMAND_DELAY "{}", text);
-		} else {
-			boxrRunCommandf("{}", text);
-		}
-	}
-}
-
-bool CwtnControl::IsRunning() {
-	return IsClassPluginLoaded();
-}
-
-void CwtnControl::Pause() {
-	boxrRunCommandf("/{} pause on", GetClassCommand());
-}
-
-void CwtnControl::Unpause() {
-	boxrRunCommandf("/{} pause off", GetClassCommand());
-}
-
-void CwtnControl::Chase() {
-	boxrRunCommandf("/{} mode chase", GetClassCommand());
-}
-
-void CwtnControl::Camp() {
-	boxrRunCommandf("/{} mode assist", GetClassCommand());
-	boxrRunCommandf("/{} resetcamp", GetClassCommand());
-}
-
-void CwtnControl::Manual() {
-	boxrRunCommandf("/{} mode manual", GetClassCommand());
-}
-
-void CwtnControl::BurnNow() {
-	boxrRunCommandf("/{} BurnNow", GetClassCommand());
-}
-
-void CwtnControl::SetRaidAssistNum(int raidAssistNum) {
-	boxrRunCommandf("/{} raidassistnum {}", GetClassCommand(), raidAssistNum);
-}
-
-const char* CwtnControl::GetClassCommand() {
-	return ClassInfo[GetPcProfile()->Class].ShortName;
-}
-
-bool CwtnControl::IsClassPluginLoaded() {
-	const char* classPluginName = GetClassPlugin();
-	if (classPluginName == nullptr) {
-		return false;
-	}
-	return IsPluginLoaded(classPluginName);
-}
-
-const char* CwtnControl::GetClassPlugin() {
+// The CWTN plugin for this character's class, or nullptr if there is none.
+static const char* GetCwtnClassPlugin() {
 	switch (GetPcProfile()->Class) {
 	case Bard:
 		return "MQ2Bard";
@@ -389,5 +324,61 @@ const char* CwtnControl::GetClassPlugin() {
 		return "MQ2Wizard";
 	default:
 		return nullptr;
+	}
+}
+
+const char* DefinedBoxControl::GetName() {
+	if (definition.detection.kind == BoxDetection::Kind::CwtnPlugin) {
+		if (const char* classPlugin = GetCwtnClassPlugin()) {
+			return classPlugin;
+		}
+	}
+	return definition.name.c_str();
+}
+
+bool DefinedBoxControl::IsRunning() {
+	const std::string& value = definition.detection.value;
+	switch (definition.detection.kind) {
+	case BoxDetection::Kind::MacroPrefix:
+		return ci_starts_with(gszMacroName, value);
+	case BoxDetection::Kind::MacroContains:
+		return strstr(gszMacroName, value.c_str()) != nullptr;
+	case BoxDetection::Kind::LuaScript:
+		return EvaluateBooleanMacroExpression(fmt::format("${{Lua.Script[{}].Status.Equal[RUNNING]}}", value));
+	case BoxDetection::Kind::CwtnPlugin: {
+		const char* classPlugin = GetCwtnClassPlugin();
+		return classPlugin != nullptr && IsPluginLoaded(classPlugin);
+	}
+	}
+	return false;
+}
+
+void DefinedBoxControl::Run(BoxAction action, int raidAssistNum) {
+	auto found = definition.actions.find(action);
+	if (found == definition.actions.end()) {
+		LOGGER.info("{} is not supported for {}", ActionName(action), definition.name);
+		return;
+	}
+
+	for (const BoxStep& step : found->second) {
+		if (!step.condition.empty() && !EvaluateBooleanMacroExpression(step.condition)) {
+			continue;
+		}
+
+		std::string text = step.text;
+		ReplaceAll(text, "{class}", ClassInfo[GetPcProfile()->Class].ShortName);
+		if (action == BoxAction::RaidAssistNum) {
+			ReplaceAll(text, "{num}", std::to_string(raidAssistNum));
+			const char* raidAssistName = GetRaidMainAssistName(raidAssistNum);
+			ReplaceAll(text, "{name}", raidAssistName ? raidAssistName : "");
+		}
+
+		if (step.kind == BoxStep::Kind::Log) {
+			LOGGER.info("{}", text);
+		} else if (step.delayed) {
+			boxrRunCommandf(MACRO_COMMAND_DELAY "{}", text);
+		} else {
+			boxrRunCommandf("{}", text);
+		}
 	}
 }
