@@ -3,7 +3,6 @@
 #include "boxr.h"
 
 #include "boxr_util.h"
-#include <fmt/format.h>
 #include <string_view>
 
 // Need to pace macro commands; the macro has to issue a /doevents between
