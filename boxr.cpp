@@ -77,6 +77,35 @@ std::string MasterBoxControl::Current() {
 	return GetBox()->GetKey();
 }
 
+static BoxDefinition XGenDefinition() {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition xgen;
+	xgen.key = "xgen";
+	xgen.name = "Xgen";
+	xgen.detection = { BoxDetection::Kind::MacroPrefix, "xgen" };
+	xgen.pauseQuery = MACRO_PAUSED_QUERY;
+	xgen.actions = {
+		{ BoxAction::Pause, { { Kind::Command, "/mqp on" } } },
+		{ BoxAction::Unpause, { { Kind::Command, "/mqp off" } } },
+		{ BoxAction::Chase, {
+			{ Kind::Command, "/cc follow" },
+			{ Kind::Command, "/cc camp off", true },
+		} },
+		{ BoxAction::Camp, {
+			{ Kind::Command, "/cc camp on" },
+			{ Kind::Command, "/cc follow off", true },
+		} },
+		{ BoxAction::Manual, { { Kind::Command, "/cc manual" } } },
+		{ BoxAction::BurnNow, {
+			{ Kind::Command, "/cc burnonce" },
+			{ Kind::Log, "Will burn current mob only." },
+		} },
+		{ BoxAction::RaidAssistNum, { { Kind::Command, "/cc setassist {num}" } } },
+	};
+	return xgen;
+}
+
 MasterBoxControl::MasterBoxControl() {
 	// Assume that if a macro is running, it is controlling the character, even if
 	// a the class's CWTN plugin is loaded (since otherwise, why start the macro?)
@@ -85,7 +114,7 @@ MasterBoxControl::MasterBoxControl() {
 	boxes.push_back(std::make_shared<MuleAssistControl>());
 	boxes.push_back(std::make_shared<EntropyControl>());
 	boxes.push_back(std::make_shared<AlsoKissAssistControl>());
-	boxes.push_back(std::make_shared<XGenControl>());
+	boxes.push_back(std::make_shared<DefinedBoxControl>(XGenDefinition()));
 	boxes.push_back(std::make_shared<RGMercsLuaControl>());
 	boxes.push_back(std::make_shared<CwtnControl>());
 }
@@ -355,41 +384,6 @@ void EntropyControl::BurnNow() {
 
 void EntropyControl::SetRaidAssistNum(int raidAssistNum) {
 	boxrRunCommandf("/cc ass smart {}", raidAssistNum);
-}
-
-bool XGenControl::IsRunning() {
-	return ci_starts_with(gszMacroName, "xgen");
-}
-
-void XGenControl::Pause() {
-	boxrRunCommandf("/mqp on");
-}
-
-void XGenControl::Unpause() {
-	boxrRunCommandf("/mqp off");
-}
-
-void XGenControl::Chase() {
-	boxrRunCommandf("/cc follow");
-	boxrRunCommandf(MACRO_COMMAND_DELAY "/cc camp off");
-}
-
-void XGenControl::Camp() {
-	boxrRunCommandf("/cc camp on");
-	boxrRunCommandf(MACRO_COMMAND_DELAY "/cc follow off");
-}
-
-void XGenControl::Manual() {
-	boxrRunCommandf("/cc manual");
-}
-
-void XGenControl::BurnNow() {
-	boxrRunCommandf("/cc burnonce");
-	LOGGER.info("Will burn current mob only.");
-}
-
-void XGenControl::SetRaidAssistNum(int raidAssistNum) {
-	boxrRunCommandf("/cc setassist {}", raidAssistNum);
 }
 
 const char* CwtnControl::GetClassCommand() {
