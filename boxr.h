@@ -99,21 +99,6 @@ private:
 	BoxDefinition definition;
 };
 
-class RGMercsControl : public BoxControl {
-public:
-	const char* GetKey() override { return "rgmercs"; }
-	const char* GetName() override { return "rgmercs"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
-};
-
 class RGMercsLuaControl : public BoxControl {
 public:
 	const char* GetKey() override { return "rgmercs.lua"; }
@@ -129,6 +114,8 @@ public:
 	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
 };
 
+// Only the base class of MuleAssist and AlsoKissAssist now; KissAssist itself is a
+// BoxDefinition. Goes away when those two are converted.
 class KissAssistControl : public BoxControl {
 public:
 	const char* GetKey() override { return "kissassist"; }
