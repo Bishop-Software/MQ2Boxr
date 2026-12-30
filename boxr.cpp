@@ -82,7 +82,7 @@ static BoxStep StopBardTwist() {
 
 // The parts every macro box has in common: detected by the macro's name, and
 // paused with /mqp. The caller adds the remaining actions.
-static BoxDefinition MacroBoxDefinition(std::string key, std::string name, std::string macroPrefix, bool stopTwistOnPause) {
+static BoxDefinition MacroBoxDefinition(std::string key, std::string name, std::string macroPrefix) {
 	using Kind = BoxStep::Kind;
 
 	BoxDefinition box;
@@ -90,10 +90,7 @@ static BoxDefinition MacroBoxDefinition(std::string key, std::string name, std::
 	box.name = std::move(name);
 	box.detection = { BoxDetection::Kind::MacroPrefix, std::move(macroPrefix) };
 	box.pauseQuery = MACRO_PAUSED_QUERY;
-	box.actions[BoxAction::Pause] = { { Kind::Command, "/mqp on" } };
-	if (stopTwistOnPause) {
-		box.actions[BoxAction::Pause].push_back(StopBardTwist());
-	}
+	box.actions[BoxAction::Pause] = { { Kind::Command, "/mqp on" }, StopBardTwist() };
 	box.actions[BoxAction::Unpause] = { { Kind::Command, "/mqp off" } };
 	return box;
 }
@@ -102,7 +99,7 @@ static BoxDefinition RGMercsDefinition() {
 	using Kind = BoxStep::Kind;
 
 	// No BurnNow: not supported.
-	BoxDefinition rgmercs = MacroBoxDefinition("rgmercs", "rgmercs", "rgmercs", true);
+	BoxDefinition rgmercs = MacroBoxDefinition("rgmercs", "rgmercs", "rgmercs");
 	rgmercs.actions[BoxAction::Chase] = { { Kind::Command, "/rg chaseon" } };
 	rgmercs.actions[BoxAction::Camp] = { { Kind::Command, "/rg camphard" } };
 	rgmercs.actions[BoxAction::Manual] = {
@@ -119,7 +116,7 @@ static BoxDefinition RGMercsDefinition() {
 static BoxDefinition KissAssistDefinition() {
 	using Kind = BoxStep::Kind;
 
-	BoxDefinition kissassist = MacroBoxDefinition("kissassist", "KissAssist", "kiss", true);
+	BoxDefinition kissassist = MacroBoxDefinition("kissassist", "KissAssist", "kiss");
 	kissassist.actions[BoxAction::Chase] = { { Kind::Command, "/chaseon" } };
 	kissassist.actions[BoxAction::Camp] = { { Kind::Command, "/camphere on" } };
 	kissassist.actions[BoxAction::Manual] = {
@@ -134,7 +131,7 @@ static BoxDefinition KissAssistDefinition() {
 static BoxDefinition MuleAssistDefinition() {
 	using Kind = BoxStep::Kind;
 
-	BoxDefinition muleassist = MacroBoxDefinition("muleassist", "MuleAssist", "muleassist", true);
+	BoxDefinition muleassist = MacroBoxDefinition("muleassist", "MuleAssist", "muleassist");
 	muleassist.actions[BoxAction::Chase] = { { Kind::Command, "/chaseon" } };
 	muleassist.actions[BoxAction::Camp] = { { Kind::Command, "/camphere on" } };
 	muleassist.actions[BoxAction::Manual] = {
@@ -149,7 +146,7 @@ static BoxDefinition MuleAssistDefinition() {
 static BoxDefinition AlsoKissAssistDefinition() {
 	using Kind = BoxStep::Kind;
 
-	BoxDefinition alsokissassist = MacroBoxDefinition("alsokissassist", "AlsoKissAssist", "alsokissassist", true);
+	BoxDefinition alsokissassist = MacroBoxDefinition("alsokissassist", "AlsoKissAssist", "alsokissassist");
 	alsokissassist.detection.kind = BoxDetection::Kind::MacroContains;
 	alsokissassist.actions[BoxAction::Chase] = { { Kind::Command, "/chaseon" } };
 	alsokissassist.actions[BoxAction::Camp] = { { Kind::Command, "/camphere on" } };
@@ -165,7 +162,7 @@ static BoxDefinition AlsoKissAssistDefinition() {
 static BoxDefinition EntropyDefinition() {
 	using Kind = BoxStep::Kind;
 
-	BoxDefinition entropy = MacroBoxDefinition("entropy", "Entropy", "entropy", false);
+	BoxDefinition entropy = MacroBoxDefinition("entropy", "Entropy", "entropy");
 	entropy.actions[BoxAction::Chase] = { { Kind::Command, "/tie on" } };
 	entropy.actions[BoxAction::Camp] = {
 		{ Kind::Command, "/tie off" },
@@ -183,7 +180,7 @@ static BoxDefinition EntropyDefinition() {
 static BoxDefinition XGenDefinition() {
 	using Kind = BoxStep::Kind;
 
-	BoxDefinition xgen = MacroBoxDefinition("xgen", "Xgen", "xgen", false);
+	BoxDefinition xgen = MacroBoxDefinition("xgen", "Xgen", "xgen");
 	xgen.actions[BoxAction::Chase] = {
 		{ Kind::Command, "/cc follow" },
 		{ Kind::Command, "/cc camp off", true },
