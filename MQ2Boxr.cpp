@@ -37,7 +37,7 @@ void printUsage() {
 	LOGGER.info("Boxr commands:\n"
 		"\a-t|\ax  \ay/boxr Pause\ax - Pauses the character\n"
 		"\a-t|\ax  \ay/boxr Unpause\ax - Unpause the character\n"
-		"\a-t|\ax  \ay/boxr Chase\ax - Sets navivation to chase assisted character, and stop camping\n"
+		"\a-t|\ax  \ay/boxr Chase\ax - Sets navigation to chase assisted character, and stop camping\n"
 		"\a-t|\ax  \ay/boxr Camp\ax - Sets navigation to camp at current position, and return to camp after combat\n"
 		"\a-t|\ax  \ay/boxr Manual\ax - Sets manual navigation (don't chase, no camp)\n"
 		"\a-t|\ax  \ay/boxr BurnNow\ax - Burn current target\n"
@@ -45,7 +45,7 @@ void printUsage() {
 		"\a-t|\ax  \ay/boxr RaidAssistNum <1, 2, 3>\ax - Toggles which Raid MA to assist\n"
 #endif
 		"\a-t|\ax  \ay/boxr Debug \a-y[on|off]\ax\ax - Toggles MQ2Boxr debug logging\n"
-		"\a-t|\ax  \ay/boxr DryRun <box> <command>\ax - Prints what a command would send for a box, without sending it\n"
+		"\a-t|\ax  \ay/boxr DryRun <box> <command>\ax - Prints what a command would send for a box, without sending it (RaidAssistNum also needs 1, 2, or 3)\n"
 		"\a-t|\ax  \ay/boxr Help\ax - Prints this help\n"
 	);
 }
@@ -82,7 +82,7 @@ void BoxrCommand(SPAWNINFO* pChar, char* szLine) {
 
 	auto argVector = getArgVector(szLine);
 
-	if (argVector.empty() || iStrEquals("help", argVector.front())) {
+	if (argVector.front().empty() || iStrEquals("help", argVector.front())) {
 		printUsage();
 	} else if (iStrEquals("pause", argVector.front())) {
 		MasterBoxControl::getInstance().Pause();
@@ -101,26 +101,21 @@ void BoxrCommand(SPAWNINFO* pChar, char* szLine) {
 			LOGGER.error("/boxr RaidAssistNum: expected exactly one argument, but got {}", argVector.size() - 1);
 			return;
 		}
-		try {
-			int raidAssistNum = std::stoi(argVector.at(1));
-			if (raidAssistNum < 1 || raidAssistNum > 3) {
-				LOGGER.error("/boxr RaidAssistNum: RaidAssistNum must be either 1, 2, or 3.");
-				return;
-			}
-#if defined(ROF2EMU) || defined(UFEMU)
-			LOGGER.error("/boxr RaidAssistNum is not supported on EMU");
+		int raidAssistNum = GetIntFromString(argVector.at(1), 0);
+		if (raidAssistNum < 1 || raidAssistNum > 3) {
+			LOGGER.error("/boxr RaidAssistNum: expected 1, 2, or 3, but got: {}", argVector.at(1));
 			return;
-#else
-			if (!GetCharInfo()->raidData.MainAssistNames[raidAssistNum - 1]) {
-				LOGGER.error("/boxr RaidAssistNum: There is no main assist {}", raidAssistNum);
-				return;
-			}
-#endif
-			MasterBoxControl::getInstance().RaidAssistNum(raidAssistNum);
-		} catch (std::invalid_argument& e) {
-			UNREFERENCED_PARAMETER(e);
-			LOGGER.error("/boxr raidassistnum: invalid argument - expected 1, 2, or 3, but got: {}", argVector.at(1).c_str());
 		}
+#if defined(ROF2EMU) || defined(UFEMU)
+		LOGGER.error("/boxr RaidAssistNum is not supported on EMU");
+		return;
+#else
+		if (GetCharInfo()->raidData.MainAssistNames[raidAssistNum - 1][0] == '\0') {
+			LOGGER.error("/boxr RaidAssistNum: There is no main assist {}", raidAssistNum);
+			return;
+		}
+#endif
+		MasterBoxControl::getInstance().RaidAssistNum(raidAssistNum);
 	} else if (iStrEquals("dryrun", argVector.front())) {
 		dryRunCommand(argVector);
 	} else if (iStrEquals("debug", argVector.front())) {

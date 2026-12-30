@@ -2,7 +2,9 @@
 #include "boxr_logger.h"
 #include <exception>
 #include <map>
+#include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -116,14 +118,14 @@ public:
 	const char* GetKey() override { return "noop"; }
 	const char* GetName() override { return "Nothing"; }
 	bool IsRunning() override { return true; }
-	void Pause() override { LOG_NOOP_WARNING; };
+	void Pause() override { LOG_NOOP_WARNING; }
 	void Unpause() override { LOG_NOOP_WARNING; }
 	void Chase() override { LOG_NOOP_WARNING; }
 	void Camp() override { LOG_NOOP_WARNING; }
 	void Manual() override { LOG_NOOP_WARNING; }
 	void BurnNow() override { LOG_NOOP_WARNING; }
 	void SetRaidAssistNum(int raidAssistNum) override { LOG_NOOP_WARNING; }
-	inline std::string GetPauseQuery() { THROW_NOOP_EXCEPTION; }
+	std::string GetPauseQuery() override { THROW_NOOP_EXCEPTION; }
 };
 
 class MasterBoxControl {

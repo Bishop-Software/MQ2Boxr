@@ -264,7 +264,7 @@ static BoxDefinition CwtnDefinition() {
 
 MasterBoxControl::MasterBoxControl() {
 	// Assume that if a macro is running, it is controlling the character, even if
-	// a the class's CWTN plugin is loaded (since otherwise, why start the macro?)
+	// the class's CWTN plugin is loaded (since otherwise, why start the macro?)
 	boxes.push_back(std::make_shared<DefinedBoxControl>(RGMercsDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(KissAssistDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(MuleAssistDefinition()));
