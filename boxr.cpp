@@ -106,6 +106,67 @@ void PauseTwist() {
 	}
 }
 
+static const char* ActionName(BoxAction action) {
+	switch (action) {
+	case BoxAction::Pause: return "Pause";
+	case BoxAction::Unpause: return "Unpause";
+	case BoxAction::Chase: return "Chase";
+	case BoxAction::Camp: return "Camp";
+	case BoxAction::Manual: return "Manual";
+	case BoxAction::BurnNow: return "BurnNow";
+	case BoxAction::RaidAssistNum: return "RaidAssistNum";
+	}
+	return "?";
+}
+
+static void ReplaceAll(std::string& text, std::string_view from, std::string_view to) {
+	for (size_t pos = text.find(from); pos != std::string::npos; pos = text.find(from, pos + to.size())) {
+		text.replace(pos, from.size(), to);
+	}
+}
+
+bool DefinedBoxControl::IsRunning() {
+	const std::string& value = definition.detection.value;
+	switch (definition.detection.kind) {
+	case BoxDetection::Kind::MacroPrefix:
+		return ci_starts_with(gszMacroName, value);
+	case BoxDetection::Kind::MacroContains:
+		return strstr(gszMacroName, value.c_str()) != nullptr;
+	case BoxDetection::Kind::LuaScript:
+		return EvaluateBooleanMacroExpression(fmt::format("${{Lua.Script[{}].Status.Equal[RUNNING]}}", value));
+	}
+	return false;
+}
+
+void DefinedBoxControl::Run(BoxAction action, int raidAssistNum) {
+	auto found = definition.actions.find(action);
+	if (found == definition.actions.end()) {
+		LOGGER.info("{} is not supported for {}", ActionName(action), definition.name);
+		return;
+	}
+
+	for (const BoxStep& step : found->second) {
+		if (!step.condition.empty() && !EvaluateBooleanMacroExpression(step.condition)) {
+			continue;
+		}
+
+		std::string text = step.text;
+		if (action == BoxAction::RaidAssistNum) {
+			ReplaceAll(text, "{num}", std::to_string(raidAssistNum));
+			const char* raidAssistName = GetRaidMainAssistName(raidAssistNum);
+			ReplaceAll(text, "{name}", raidAssistName ? raidAssistName : "");
+		}
+
+		if (step.kind == BoxStep::Kind::Log) {
+			LOGGER.info("{}", text);
+		} else if (step.delayed) {
+			boxrRunCommandf(MACRO_COMMAND_DELAY "{}", text);
+		} else {
+			boxrRunCommandf("{}", text);
+		}
+	}
+}
+
 bool RGMercsControl::IsRunning() {
 	return ci_starts_with(gszMacroName, "rgmercs");
 }

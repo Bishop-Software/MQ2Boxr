@@ -1,6 +1,9 @@
 #pragma once
 #include "boxr_logger.h"
 #include <exception>
+#include <map>
+#include <string>
+#include <vector>
 #include <mq/Plugin.h>
 
 #define MACRO_PAUSED_QUERY "${Macro.Paused}"
@@ -41,6 +44,59 @@ public:
 	virtual std::string GetPauseQuery() = 0;
 
 	virtual ~BoxControl() = default;
+};
+
+// The verbs a box can be asked to perform.
+enum class BoxAction { Pause, Unpause, Chase, Camp, Manual, BurnNow, RaidAssistNum };
+
+// One thing to do as part of an action: send a command, or print a message.
+// Command text may contain {num} (raid assist number) and {name} (raid assist name).
+struct BoxStep {
+	enum class Kind { Command, Log };
+
+	Kind kind = Kind::Command;
+	std::string text;
+	bool delayed = false;   // prefix with MACRO_COMMAND_DELAY, so the macro can /doevents in between
+	std::string condition;  // MQ boolean expression; the step is skipped when false. Empty = always.
+};
+
+// How to tell that a box is the one controlling this character.
+struct BoxDetection {
+	enum class Kind { MacroPrefix, MacroContains, LuaScript };
+
+	Kind kind;
+	std::string value;
+};
+
+// Everything that makes one box different from another, as data.
+struct BoxDefinition {
+	std::string key;
+	std::string name;
+	BoxDetection detection;
+	std::string pauseQuery;
+	std::map<BoxAction, std::vector<BoxStep>> actions;  // a missing action is "not supported"
+};
+
+// A BoxControl that does whatever its BoxDefinition says.
+class DefinedBoxControl : public BoxControl {
+public:
+	explicit DefinedBoxControl(BoxDefinition definition) : definition(std::move(definition)) {}
+
+	const char* GetKey() override { return definition.key.c_str(); }
+	const char* GetName() override { return definition.name.c_str(); }
+	bool IsRunning() override;
+	void Pause() override { Run(BoxAction::Pause); }
+	void Unpause() override { Run(BoxAction::Unpause); }
+	void Chase() override { Run(BoxAction::Chase); }
+	void Camp() override { Run(BoxAction::Camp); }
+	void Manual() override { Run(BoxAction::Manual); }
+	void BurnNow() override { Run(BoxAction::BurnNow); }
+	void SetRaidAssistNum(int raidAssistNum) override { Run(BoxAction::RaidAssistNum, raidAssistNum); }
+	std::string GetPauseQuery() override { return definition.pauseQuery; }
+
+private:
+	void Run(BoxAction action, int raidAssistNum = 0);
+	BoxDefinition definition;
 };
 
 class RGMercsControl : public BoxControl {
