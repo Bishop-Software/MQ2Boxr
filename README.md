@@ -17,6 +17,7 @@ running.
 | `/boxr BurnNow`                 | Burn current target
 | `/boxr RaidAssistNum <1\|2\|3>` | Toggles which Raid MA the character will assist. This command is not supported on the Emulator build
 | `/boxr Debug <on\|off>`         | Turn on/off MQ2Boxr debug logging
+| `/boxr DryRun <key> <command>`  | Print what a command would send for the automation with that [key](#specifics), without sending it. Works on any character, e.g. `/boxr dryrun kissassist camp`
 | `/boxr Help`                    | Print help text
 
 ### Specifics
@@ -25,8 +26,8 @@ The following sections document how each boxr command maps to the different
 plugins/macros.
 
 Boxr has a **key** for each automation, which is listed after the name in the following
-sections. This key is currently only used to identify the current automation in the
-TLO (see below).
+sections. This key identifies the current automation in the TLO (see below), and selects the
+automation for `/boxr DryRun`.
 
 #### CWTN plugins (`cwtn`)
 

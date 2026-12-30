@@ -2,7 +2,9 @@
 #include "boxr_logger.h"
 #include <exception>
 #include <map>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <mq/Plugin.h>
 
@@ -48,6 +50,9 @@ public:
 
 // The verbs a box can be asked to perform.
 enum class BoxAction { Pause, Unpause, Chase, Camp, Manual, BurnNow, RaidAssistNum };
+
+// The verb with this name (any case), if there is one.
+std::optional<BoxAction> ParseAction(std::string_view name);
 
 // One thing to do as part of an action: send a command, or print a message.
 // Text may contain {class} (class short name, e.g. war) and, for RaidAssistNum, {num}
@@ -95,8 +100,11 @@ public:
 	void SetRaidAssistNum(int raidAssistNum) override { Run(BoxAction::RaidAssistNum, raidAssistNum); }
 	std::string GetPauseQuery() override { return definition.pauseQuery; }
 
+	// Print what an action would do, without doing it.
+	void DryRun(BoxAction action, int raidAssistNum) { Run(action, raidAssistNum, true); }
+
 private:
-	void Run(BoxAction action, int raidAssistNum = 0);
+	void Run(BoxAction action, int raidAssistNum = 0, bool dryRun = false);
 	BoxDefinition definition;
 };
 
@@ -135,12 +143,13 @@ public:
 	void Manual();
 	void BurnNow();
 	void RaidAssistNum(int raidAssistNum);
+	void DryRun(const std::string& key, BoxAction action, int raidAssistNum);
 	bool IsPaused();
 	std::string Current();
 
 private:
 	MasterBoxControl();
-	std::vector<std::shared_ptr<BoxControl>> boxes;
+	std::vector<std::shared_ptr<DefinedBoxControl>> boxes;
 	std::shared_ptr<BoxControl> GetBox();
 	std::shared_ptr<NoopControl> noopControl = std::make_shared<NoopControl>();
 };

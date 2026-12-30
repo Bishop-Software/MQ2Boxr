@@ -3,7 +3,6 @@
 #include "boxr.h"
 
 #include "boxr_util.h"
-#include <string_view>
 
 // Need to pace macro commands; the macro has to issue a /doevents between
 // each command.
@@ -258,7 +257,7 @@ MasterBoxControl::MasterBoxControl() {
 }
 
 std::shared_ptr<BoxControl> MasterBoxControl::GetBox() {
-	for (std::shared_ptr<BoxControl> box : boxes) {
+	for (const auto& box : boxes) {
 		if (box->IsRunning()) {
 			LOGGER.debug("Detected running: {}", box->GetName());
 			return box;
@@ -278,6 +277,30 @@ static const char* ActionName(BoxAction action) {
 	case BoxAction::RaidAssistNum: return "RaidAssistNum";
 	}
 	return "?";
+}
+
+std::optional<BoxAction> ParseAction(std::string_view name) {
+	for (BoxAction action : { BoxAction::Pause, BoxAction::Unpause, BoxAction::Chase, BoxAction::Camp,
+			BoxAction::Manual, BoxAction::BurnNow, BoxAction::RaidAssistNum }) {
+		if (ci_equals(name, ActionName(action))) {
+			return action;
+		}
+	}
+	return std::nullopt;
+}
+
+void MasterBoxControl::DryRun(const std::string& key, BoxAction action, int raidAssistNum) {
+	std::string keys;
+	for (const auto& box : boxes) {
+		if (ci_equals(key, box->GetKey())) {
+			LOGGER.info("Dry run of \ay{}\ax for \aw{}\ax, nothing is sent:", ActionName(action), box->GetKey());
+			box->DryRun(action, raidAssistNum);
+			return;
+		}
+		keys += keys.empty() ? "" : ", ";
+		keys += box->GetKey();
+	}
+	LOGGER.error("/boxr dryrun: unknown box '{}'. Valid boxes are: {}", key, keys);
 }
 
 static void ReplaceAll(std::string& text, std::string_view from, std::string_view to) {
@@ -352,7 +375,7 @@ bool DefinedBoxControl::IsRunning() {
 	return false;
 }
 
-void DefinedBoxControl::Run(BoxAction action, int raidAssistNum) {
+void DefinedBoxControl::Run(BoxAction action, int raidAssistNum, bool dryRun) {
 	auto found = definition.actions.find(action);
 	if (found == definition.actions.end()) {
 		LOGGER.info("{} is not supported for {}", ActionName(action), definition.name);
@@ -360,22 +383,29 @@ void DefinedBoxControl::Run(BoxAction action, int raidAssistNum) {
 	}
 
 	for (const BoxStep& step : found->second) {
-		if (!step.condition.empty() && !EvaluateBooleanMacroExpression(step.condition)) {
-			continue;
-		}
-
 		std::string text = step.text;
 		ReplaceAll(text, "{class}", ClassInfo[GetPcProfile()->Class].ShortName);
 		if (action == BoxAction::RaidAssistNum) {
 			ReplaceAll(text, "{num}", std::to_string(raidAssistNum));
 			const char* raidAssistName = GetRaidMainAssistName(raidAssistNum);
+			if (dryRun && (!raidAssistName || !*raidAssistName)) {
+				raidAssistName = "<raid assist name>";
+			}
 			ReplaceAll(text, "{name}", raidAssistName ? raidAssistName : "");
 		}
+		if (step.delayed) {
+			text = MACRO_COMMAND_DELAY + text;
+		}
 
-		if (step.kind == BoxStep::Kind::Log) {
+		bool isLog = step.kind == BoxStep::Kind::Log;
+		if (!step.condition.empty() && !EvaluateBooleanMacroExpression(step.condition)) {
+			if (dryRun) {
+				LOGGER.info("  would skip: {} (only if {})", text, step.condition);
+			}
+		} else if (dryRun) {
+			LOGGER.info("  would {}: {}", isLog ? "print" : "send", text);
+		} else if (isLog) {
 			LOGGER.info("{}", text);
-		} else if (step.delayed) {
-			boxrRunCommandf(MACRO_COMMAND_DELAY "{}", text);
 		} else {
 			boxrRunCommandf("{}", text);
 		}
