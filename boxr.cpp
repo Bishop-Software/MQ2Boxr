@@ -77,32 +77,60 @@ std::string MasterBoxControl::Current() {
 	return GetBox()->GetKey();
 }
 
+// The parts every macro box has in common: detected by the macro's name, and
+// paused with /mqp. The caller adds the remaining actions.
+static BoxDefinition MacroBoxDefinition(std::string key, std::string name, std::string macroPrefix, bool stopTwistOnPause) {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition box;
+	box.key = std::move(key);
+	box.name = std::move(name);
+	box.detection = { BoxDetection::Kind::MacroPrefix, std::move(macroPrefix) };
+	box.pauseQuery = MACRO_PAUSED_QUERY;
+	box.actions[BoxAction::Pause] = { { Kind::Command, "/mqp on" } };
+	if (stopTwistOnPause) {
+		box.actions[BoxAction::Pause].push_back({ Kind::Command, "/twist off", false, "${Me.Class.ShortName.Equal[BRD]}" });
+	}
+	box.actions[BoxAction::Unpause] = { { Kind::Command, "/mqp off" } };
+	return box;
+}
+
+static BoxDefinition EntropyDefinition() {
+	using Kind = BoxStep::Kind;
+
+	BoxDefinition entropy = MacroBoxDefinition("entropy", "Entropy", "entropy", false);
+	entropy.actions[BoxAction::Chase] = { { Kind::Command, "/tie on" } };
+	entropy.actions[BoxAction::Camp] = {
+		{ Kind::Command, "/tie off" },
+		{ Kind::Command, "/home set on", true },
+	};
+	entropy.actions[BoxAction::Manual] = { { Kind::Command, "/env auto off" } };
+	entropy.actions[BoxAction::BurnNow] = {
+		{ Kind::Command, "/burn force on" },
+		{ Kind::Log, "Will burn all the time. Use \ay/burn force off\ax to stop burning." },
+	};
+	entropy.actions[BoxAction::RaidAssistNum] = { { Kind::Command, "/cc ass smart {num}" } };
+	return entropy;
+}
+
 static BoxDefinition XGenDefinition() {
 	using Kind = BoxStep::Kind;
 
-	BoxDefinition xgen;
-	xgen.key = "xgen";
-	xgen.name = "Xgen";
-	xgen.detection = { BoxDetection::Kind::MacroPrefix, "xgen" };
-	xgen.pauseQuery = MACRO_PAUSED_QUERY;
-	xgen.actions = {
-		{ BoxAction::Pause, { { Kind::Command, "/mqp on" } } },
-		{ BoxAction::Unpause, { { Kind::Command, "/mqp off" } } },
-		{ BoxAction::Chase, {
-			{ Kind::Command, "/cc follow" },
-			{ Kind::Command, "/cc camp off", true },
-		} },
-		{ BoxAction::Camp, {
-			{ Kind::Command, "/cc camp on" },
-			{ Kind::Command, "/cc follow off", true },
-		} },
-		{ BoxAction::Manual, { { Kind::Command, "/cc manual" } } },
-		{ BoxAction::BurnNow, {
-			{ Kind::Command, "/cc burnonce" },
-			{ Kind::Log, "Will burn current mob only." },
-		} },
-		{ BoxAction::RaidAssistNum, { { Kind::Command, "/cc setassist {num}" } } },
+	BoxDefinition xgen = MacroBoxDefinition("xgen", "Xgen", "xgen", false);
+	xgen.actions[BoxAction::Chase] = {
+		{ Kind::Command, "/cc follow" },
+		{ Kind::Command, "/cc camp off", true },
 	};
+	xgen.actions[BoxAction::Camp] = {
+		{ Kind::Command, "/cc camp on" },
+		{ Kind::Command, "/cc follow off", true },
+	};
+	xgen.actions[BoxAction::Manual] = { { Kind::Command, "/cc manual" } };
+	xgen.actions[BoxAction::BurnNow] = {
+		{ Kind::Command, "/cc burnonce" },
+		{ Kind::Log, "Will burn current mob only." },
+	};
+	xgen.actions[BoxAction::RaidAssistNum] = { { Kind::Command, "/cc setassist {num}" } };
 	return xgen;
 }
 
@@ -112,7 +140,7 @@ MasterBoxControl::MasterBoxControl() {
 	boxes.push_back(std::make_shared<RGMercsControl>());
 	boxes.push_back(std::make_shared<KissAssistControl>());
 	boxes.push_back(std::make_shared<MuleAssistControl>());
-	boxes.push_back(std::make_shared<EntropyControl>());
+	boxes.push_back(std::make_shared<DefinedBoxControl>(EntropyDefinition()));
 	boxes.push_back(std::make_shared<AlsoKissAssistControl>());
 	boxes.push_back(std::make_shared<DefinedBoxControl>(XGenDefinition()));
 	boxes.push_back(std::make_shared<RGMercsLuaControl>());
@@ -350,40 +378,6 @@ void CwtnControl::BurnNow() {
 
 void CwtnControl::SetRaidAssistNum(int raidAssistNum) {
 	boxrRunCommandf("/{} raidassistnum {}", GetClassCommand(), raidAssistNum);
-}
-
-bool EntropyControl::IsRunning() {
-	return ci_starts_with(gszMacroName, "entropy");
-}
-
-void EntropyControl::Pause() {
-	boxrRunCommandf("/mqp on");
-}
-
-void EntropyControl::Unpause() {
-	boxrRunCommandf("/mqp off");
-}
-
-void EntropyControl::Chase() {
-	boxrRunCommandf("/tie on");
-}
-
-void EntropyControl::Camp() {
-	boxrRunCommandf("/tie off");
-	boxrRunCommandf(MACRO_COMMAND_DELAY "/home set on");
-}
-
-void EntropyControl::Manual() {
-	boxrRunCommandf("/env auto off");
-}
-
-void EntropyControl::BurnNow() {
-	boxrRunCommandf("/burn force on");
-	LOGGER.info("Will burn all the time. Use \ay/burn force off\ax to stop burning.");
-}
-
-void EntropyControl::SetRaidAssistNum(int raidAssistNum) {
-	boxrRunCommandf("/cc ass smart {}", raidAssistNum);
 }
 
 const char* CwtnControl::GetClassCommand() {
