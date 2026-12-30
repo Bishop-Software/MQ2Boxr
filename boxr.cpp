@@ -209,7 +209,7 @@ static BoxDefinition RGMercsLuaDefinition() {
 	rgmercsLua.key = "rgmercs.lua";
 	rgmercsLua.name = "RGMercs - Lua edition";
 	rgmercsLua.detection = { BoxDetection::Kind::LuaScript, "rgmercs" };
-	rgmercsLua.pauseQuery = MACRO_PAUSED_QUERY;
+	rgmercsLua.pauseQuery = "${RGMercs.Paused}";  // TLO registered by the script
 	rgmercsLua.actions[BoxAction::Pause] = { { Kind::Command, "/rgl pause" }, StopBardTwist() };
 	rgmercsLua.actions[BoxAction::Unpause] = { { Kind::Command, "/rgl unpause" } };
 	rgmercsLua.actions[BoxAction::Chase] = { { Kind::Command, "/rgl chaseon" } };
