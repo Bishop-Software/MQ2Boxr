@@ -68,11 +68,11 @@ automation for `/boxr DryRun`.
 | BurnNow | *not supported* |
 | RaidAssistNum `<N>` | `/rg AssistOutside 1` <br/> `/rg OutsideAssistList <Name of Raid MA #N>` |
 
-### RGMercs Lua (`rgmercs lua`)
+### RGMercs Lua (`rgmercs.lua`)
 
 | Boxr command | Action |
 |--------------|--------|
-| Camp | `/rgl camphard` |
+| Camp | `/rgl campon` |
 | Chase | `/rgl chaseon` |
 | Manual | `/rgl chaseoff` <br/> `/rgl campoff` |
 | BurnNow | `/rgl set BurnAlways 1` |
