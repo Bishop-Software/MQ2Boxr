@@ -17,6 +17,7 @@ running.
 | `/boxr BurnNow`                 | Burn current target
 | `/boxr RaidAssistNum <1\|2\|3>` | Toggles which Raid MA the character will assist. This command is not supported on the Emulator build
 | `/boxr Debug <on\|off>`         | Turn on/off MQ2Boxr debug logging
+| `/boxr DryRun <key> <command>`  | Print what a command would send for the automation with that [key](#specifics), without sending it. Works on any character, e.g. `/boxr dryrun kissassist camp`
 | `/boxr Help`                    | Print help text
 
 ### Specifics
@@ -25,8 +26,8 @@ The following sections document how each boxr command maps to the different
 plugins/macros.
 
 Boxr has a **key** for each automation, which is listed after the name in the following
-sections. This key is currently only used to identify the current automation in the
-TLO (see below).
+sections. This key identifies the current automation in the TLO (see below), and selects the
+automation for `/boxr DryRun`.
 
 #### CWTN plugins (`cwtn`)
 
@@ -89,6 +90,17 @@ The mapping to CWTN commands is very straight-forward
 | `Manual`             | `/rgl chaseoff`<br/>`/rgl campoff`
 | `BurnNow`            | `/rgl set BurnAlways 1`
 | `RaidAssistNum <N>`  | *Not supported*
+
+#### KissAssist Lua (`kissassist-lua`)
+
+| Boxr command         | Action
+|----------------------|-------------
+| `Pause` / `Unpause`  | `/kactl pause on` / `/kactl pause off` (soft pause; `${KissAssist.Paused}`)
+| `Camp`               | `/kactl mode camp here`
+| `Chase`              | `/kactl mode chase`
+| `Manual`             | `/kactl mode manual` (camp and chase off together, no delay)
+| `BurnNow`            | `/kactl burn`
+| `RaidAssistNum <N>`  | `/kactl ma <Name of Raid MA #N> tank`
 
 #### Entropy (`entropy`)
 

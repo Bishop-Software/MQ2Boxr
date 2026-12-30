@@ -45,8 +45,33 @@ void printUsage() {
 		"\a-t|\ax  \ay/boxr RaidAssistNum <1, 2, 3>\ax - Toggles which Raid MA to assist\n"
 #endif
 		"\a-t|\ax  \ay/boxr Debug \a-y[on|off]\ax\ax - Toggles MQ2Boxr debug logging\n"
+		"\a-t|\ax  \ay/boxr DryRun <box> <command>\ax - Prints what a command would send for a box, without sending it\n"
 		"\a-t|\ax  \ay/boxr Help\ax - Prints this help\n"
 	);
+}
+
+// /boxr dryrun <box> <verb> [raid assist number]
+void dryRunCommand(const std::vector<std::string>& args) {
+	auto action = args.size() >= 3 ? ParseAction(args[2]) : std::nullopt;
+	if (!action) {
+		LOGGER.error("Usage: /boxr dryrun <box> <pause|unpause|chase|camp|manual|burnnow|raidassistnum> [1|2|3]");
+		return;
+	}
+
+	int raidAssistNum = 0;
+	if (*action == BoxAction::RaidAssistNum) {
+#if defined(ROF2EMU) || defined(UFEMU)
+		LOGGER.error("/boxr dryrun: RaidAssistNum is not supported on EMU");
+		return;
+#else
+		raidAssistNum = args.size() >= 4 ? GetIntFromString(args[3], 0) : 0;
+		if (raidAssistNum < 1 || raidAssistNum > 3) {
+			LOGGER.error("/boxr dryrun: RaidAssistNum must be either 1, 2, or 3.");
+			return;
+		}
+#endif
+	}
+	MasterBoxControl::getInstance().DryRun(args[1], *action, raidAssistNum);
 }
 
 void BoxrCommand(SPAWNINFO* pChar, char* szLine) {
@@ -96,6 +121,8 @@ void BoxrCommand(SPAWNINFO* pChar, char* szLine) {
 			UNREFERENCED_PARAMETER(e);
 			LOGGER.error("/boxr raidassistnum: invalid argument - expected 1, 2, or 3, but got: {}", argVector.at(1).c_str());
 		}
+	} else if (iStrEquals("dryrun", argVector.front())) {
+		dryRunCommand(argVector);
 	} else if (iStrEquals("debug", argVector.front())) {
 		try {
 			if (argVector.size() == 1) {

@@ -35,8 +35,8 @@ running.
 The following tables document how each boxr command maps to the different plugins/macros.
 
 Boxr has a **key** for each automation, which is listed after the name in the following
-sections. This key is currently only used to identify the current automation in the
-TLO (see below).
+sections. This key identifies the current automation in the TLO (see below), and selects the
+automation for `/boxr DryRun`.
 
 ### KissAssist (`kissassist`)
 
@@ -77,6 +77,17 @@ TLO (see below).
 | Manual | `/rgl chaseoff` <br/> `/rgl campoff` |
 | BurnNow | `/rgl set BurnAlways 1` |
 | RaidAssistNum `<N>` | *not supported* |
+
+### KissAssist Lua (`kissassist-lua`)
+
+| Boxr command | Action |
+|--------------|--------|
+| Pause / Unpause | `/kactl pause on` / `/kactl pause off` (soft pause; `${KissAssist.Paused}`) |
+| Camp | `/kactl mode camp here` |
+| Chase | `/kactl mode chase` |
+| Manual | `/kactl mode manual` (camp and chase off together, no delay) |
+| BurnNow | `/kactl burn` |
+| RaidAssistNum `<N>` | `/kactl ma <Name of Raid MA #N> tank` |
 
 ### MuleAssist (`muleassist`)
 

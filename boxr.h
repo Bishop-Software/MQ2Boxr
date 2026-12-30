@@ -1,6 +1,11 @@
 #pragma once
 #include "boxr_logger.h"
 #include <exception>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 #include <mq/Plugin.h>
 
 #define MACRO_PAUSED_QUERY "${Macro.Paused}"
@@ -43,116 +48,64 @@ public:
 	virtual ~BoxControl() = default;
 };
 
-class RGMercsControl : public BoxControl {
-public:
-	const char* GetKey() override { return "rgmercs"; }
-	const char* GetName() override { return "rgmercs"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
+// The verbs a box can be asked to perform.
+enum class BoxAction { Pause, Unpause, Chase, Camp, Manual, BurnNow, RaidAssistNum };
+
+// The verb with this name (any case), if there is one.
+std::optional<BoxAction> ParseAction(std::string_view name);
+
+// One thing to do as part of an action: send a command, or print a message.
+// Text may contain {class} (class short name, e.g. war) and, for RaidAssistNum, {num}
+// (raid assist number) and {name} (raid assist name).
+struct BoxStep {
+	enum class Kind { Command, Log };
+
+	Kind kind = Kind::Command;
+	std::string text;
+	bool delayed = false;   // prefix with MACRO_COMMAND_DELAY, so the macro can /doevents in between
+	std::string condition;  // MQ boolean expression; the step is skipped when false. Empty = always.
 };
 
-class RGMercsLuaControl : public BoxControl {
-public:
-	const char* GetKey() override { return "rgmercs.lua"; }
-	const char* GetName() override { return "RGMercs - Lua edition"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
+// How to tell that a box is the one controlling this character.
+struct BoxDetection {
+	enum class Kind { MacroPrefix, MacroContains, LuaScript, CwtnPlugin };
+
+	Kind kind;
+	std::string value;  // macro or script name; unused for CwtnPlugin, which goes by the character's class
 };
 
-class KissAssistControl : public BoxControl {
-public:
-	const char* GetKey() override { return "kissassist"; }
-	const char* GetName() override { return "KissAssist"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
+// Everything that makes one box different from another, as data.
+struct BoxDefinition {
+	std::string key;
+	std::string name;
+	BoxDetection detection;
+	std::string pauseQuery;
+	std::map<BoxAction, std::vector<BoxStep>> actions;  // a missing action is "not supported"
 };
 
-class MuleAssistControl : public KissAssistControl {
+// A BoxControl that does whatever its BoxDefinition says.
+class DefinedBoxControl : public BoxControl {
 public:
-	const char* GetKey() override { return "muleassist"; }
-	const char* GetName() override { return "MuleAssist"; }
-	bool IsRunning() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-};
+	explicit DefinedBoxControl(BoxDefinition definition) : definition(std::move(definition)) {}
 
-class AlsoKissAssistControl : public KissAssistControl {
-public:
-	const char* GetKey() override { return "alsokissassist"; }
-	const char* GetName() override { return "AlsoKissAssist"; }
+	const char* GetKey() override { return definition.key.c_str(); }
+	const char* GetName() override;  // for CWTN, the class's plugin (e.g. MQ2War)
 	bool IsRunning() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-};
+	void Pause() override { Run(BoxAction::Pause); }
+	void Unpause() override { Run(BoxAction::Unpause); }
+	void Chase() override { Run(BoxAction::Chase); }
+	void Camp() override { Run(BoxAction::Camp); }
+	void Manual() override { Run(BoxAction::Manual); }
+	void BurnNow() override { Run(BoxAction::BurnNow); }
+	void SetRaidAssistNum(int raidAssistNum) override { Run(BoxAction::RaidAssistNum, raidAssistNum); }
+	std::string GetPauseQuery() override { return definition.pauseQuery; }
 
-class CwtnControl : public BoxControl {
-public:
-	const char* GetKey() override { return "cwtn"; }
-	const char* GetName() override { return GetClassPlugin(); }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return "${CWTN.Paused}"; }
+	// Print what an action would do, without doing it.
+	void DryRun(BoxAction action, int raidAssistNum) { Run(action, raidAssistNum, true); }
 
 private:
-	bool IsClassPluginLoaded();
-	const char* GetClassPlugin();
-	const char* GetClassCommand();
-};
-
-class EntropyControl : public BoxControl {
-public:
-	const char* GetKey() override { return "entropy"; }
-	const char* GetName() override { return "Entropy"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
-};
-
-class XGenControl : public BoxControl {
-public:
-	const char* GetKey() override { return "xgen"; }
-	const char* GetName() override { return "Xgen"; }
-	bool IsRunning() override;
-	void Pause() override;
-	void Unpause() override;
-	void Chase() override;
-	void Camp() override;
-	void Manual() override;
-	void BurnNow() override;
-	void SetRaidAssistNum(int raidAssistNum) override;
-	inline std::string GetPauseQuery() { return MACRO_PAUSED_QUERY; }
+	void Run(BoxAction action, int raidAssistNum = 0, bool dryRun = false);
+	BoxDefinition definition;
 };
 
 #define NOOP_MESSAGE "MQ2Boxr does not have support for whatever is running this toon, sorry."
@@ -190,12 +143,13 @@ public:
 	void Manual();
 	void BurnNow();
 	void RaidAssistNum(int raidAssistNum);
+	void DryRun(const std::string& key, BoxAction action, int raidAssistNum);
 	bool IsPaused();
 	std::string Current();
 
 private:
 	MasterBoxControl();
-	std::vector<std::shared_ptr<BoxControl>> boxes;
+	std::vector<std::shared_ptr<DefinedBoxControl>> boxes;
 	std::shared_ptr<BoxControl> GetBox();
 	std::shared_ptr<NoopControl> noopControl = std::make_shared<NoopControl>();
 };
