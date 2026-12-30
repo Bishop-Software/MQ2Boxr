@@ -77,6 +77,11 @@ std::string MasterBoxControl::Current() {
 	return GetBox()->GetKey();
 }
 
+// Pausing doesn't stop MQ2Twist, so a bard would keep singing.
+static BoxStep StopBardTwist() {
+	return { BoxStep::Kind::Command, "/twist off", false, "${Me.Class.ShortName.Equal[BRD]}" };
+}
+
 // The parts every macro box has in common: detected by the macro's name, and
 // paused with /mqp. The caller adds the remaining actions.
 static BoxDefinition MacroBoxDefinition(std::string key, std::string name, std::string macroPrefix, bool stopTwistOnPause) {
@@ -89,7 +94,7 @@ static BoxDefinition MacroBoxDefinition(std::string key, std::string name, std::
 	box.pauseQuery = MACRO_PAUSED_QUERY;
 	box.actions[BoxAction::Pause] = { { Kind::Command, "/mqp on" } };
 	if (stopTwistOnPause) {
-		box.actions[BoxAction::Pause].push_back({ Kind::Command, "/twist off", false, "${Me.Class.ShortName.Equal[BRD]}" });
+		box.actions[BoxAction::Pause].push_back(StopBardTwist());
 	}
 	box.actions[BoxAction::Unpause] = { { Kind::Command, "/mqp off" } };
 	return box;
@@ -198,6 +203,27 @@ static BoxDefinition XGenDefinition() {
 	return xgen;
 }
 
+static BoxDefinition RGMercsLuaDefinition() {
+	using Kind = BoxStep::Kind;
+
+	// No RaidAssistNum: not supported.
+	BoxDefinition rgmercsLua;
+	rgmercsLua.key = "rgmercs.lua";
+	rgmercsLua.name = "RGMercs - Lua edition";
+	rgmercsLua.detection = { BoxDetection::Kind::LuaScript, "rgmercs" };
+	rgmercsLua.pauseQuery = MACRO_PAUSED_QUERY;
+	rgmercsLua.actions[BoxAction::Pause] = { { Kind::Command, "/rgl pause" }, StopBardTwist() };
+	rgmercsLua.actions[BoxAction::Unpause] = { { Kind::Command, "/rgl unpause" } };
+	rgmercsLua.actions[BoxAction::Chase] = { { Kind::Command, "/rgl chaseon" } };
+	rgmercsLua.actions[BoxAction::Camp] = { { Kind::Command, "/rgl campon" } };
+	rgmercsLua.actions[BoxAction::Manual] = {
+		{ Kind::Command, "/rgl chaseoff" },
+		{ Kind::Command, "/rgl campoff" },
+	};
+	rgmercsLua.actions[BoxAction::BurnNow] = { { Kind::Command, "/rgl set BurnAlways 1" } };
+	return rgmercsLua;
+}
+
 MasterBoxControl::MasterBoxControl() {
 	// Assume that if a macro is running, it is controlling the character, even if
 	// a the class's CWTN plugin is loaded (since otherwise, why start the macro?)
@@ -207,7 +233,7 @@ MasterBoxControl::MasterBoxControl() {
 	boxes.push_back(std::make_shared<DefinedBoxControl>(EntropyDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(AlsoKissAssistDefinition()));
 	boxes.push_back(std::make_shared<DefinedBoxControl>(XGenDefinition()));
-	boxes.push_back(std::make_shared<RGMercsLuaControl>());
+	boxes.push_back(std::make_shared<DefinedBoxControl>(RGMercsLuaDefinition()));
 	boxes.push_back(std::make_shared<CwtnControl>());
 }
 
@@ -219,12 +245,6 @@ std::shared_ptr<BoxControl> MasterBoxControl::GetBox() {
 		}
 	}
 	return this->noopControl;
-}
-
-void PauseTwist() {
-	if (GetPcProfile()->Class == Bard) {
-		boxrRunCommandf("/twist off");
-	}
 }
 
 static const char* ActionName(BoxAction action) {
@@ -286,40 +306,6 @@ void DefinedBoxControl::Run(BoxAction action, int raidAssistNum) {
 			boxrRunCommandf("{}", text);
 		}
 	}
-}
-
-bool RGMercsLuaControl::IsRunning() {
-	return EvaluateBooleanMacroExpression("${Lua.Script[rgmercs].Status.Equal[RUNNING]}");
-}
-
-void RGMercsLuaControl::Pause() {
-	boxrRunCommandf("/rgl pause");
-	PauseTwist();
-}
-
-void RGMercsLuaControl::Unpause() {
-	boxrRunCommandf("/rgl unpause");
-}
-
-void RGMercsLuaControl::Chase() {
-	boxrRunCommandf("/rgl chaseon");
-}
-
-void RGMercsLuaControl::Camp() {
-	boxrRunCommandf("/rgl campon");
-}
-
-void RGMercsLuaControl::Manual() {
-	boxrRunCommandf("/rgl chaseoff");
-	boxrRunCommandf("/rgl campoff");
-}
-
-void RGMercsLuaControl::BurnNow() {
-	boxrRunCommandf("/rgl set BurnAlways 1");
-}
-
-void RGMercsLuaControl::SetRaidAssistNum(int raidAssistNum) {
-	LOGGER.info("RaidAssistNum is not supported for RGMercs - Lua edition");
 }
 
 bool CwtnControl::IsRunning() {
